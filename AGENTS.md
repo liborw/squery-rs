@@ -12,7 +12,10 @@ Maintain a small, dependency-free, domain-neutral, error-recovering Rust search 
 Proposed ADRs and prototype assumptions are not user-approved requirements.
 
 ## Repository map
-- `src/lib.rs`: public types, tokenizer/parser and unit tests
+- `src/lib.rs`: crate documentation and public API re-exports
+- `src/types.rs`: public syntax types and diagnostics
+- `src/parser.rs`: token decoding, parsing, and recovery
+- `src/tests.rs`: unit tests
 - `examples/basic.rs`: smoke example
 - `docs/specification.md`: requirements and assumptions
 - `docs/adrs`: architectural decisions
@@ -27,6 +30,7 @@ No schemas, validation, date conversion, query execution, transport, async runti
 
 ## Implementation conventions
 Keep public types small and parsing deterministic. Prefer stdlib over dependencies. Avoid breaking the public API without review.
+Document public types, variants, fields, and functions with Rustdoc, including byte-span semantics and recovery behavior where relevant. Keep module documentation current; use internal comments to explain non-obvious decisions rather than restating code.
 
 ## Verification expectations
 Run tests, formatting, and demo before shipping; where Rust toolchain is unavailable, report as not verified. Run `python scripts/validate_handoff.py /mnt/data/squery` for repository contract.
