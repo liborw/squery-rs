@@ -15,7 +15,8 @@ Proposed ADRs and prototype assumptions are not user-approved requirements.
 - `src/lib.rs`: crate documentation and public API re-exports
 - `src/types.rs`: public syntax types and diagnostics
 - `src/parser.rs`: token decoding, parsing, and recovery
-- `src/tests.rs`: unit tests
+- `src/tests.rs`: query parser unit tests
+- `src/date.rs`, `src/date/tests.rs`: explicitly invoked symbolic date extraction and tests
 - `examples/basic.rs`: smoke example
 - `docs/specification.md`: requirements and assumptions
 - `docs/adrs`: architectural decisions
@@ -26,7 +27,7 @@ Proposed ADRs and prototype assumptions are not user-approved requirements.
 - `cargo fmt -- --check`
 
 ## Architecture boundaries
-No schemas, validation, date conversion, query execution, transport, async runtimes, or completion implementation. Preserve input order and byte spans. Recover valid terms even when neighboring input is malformed.
+No schemas, domain validation, query execution, transport, async runtimes, or completion implementation. The query parser must remain date-unaware; only the explicitly invoked `date` module validates date syntax and extracts symbolic ranges. Do not resolve dates against a clock or implicit time zone. Preserve input order and byte spans. Recover valid terms even when neighboring input is malformed.
 
 ## Implementation conventions
 Keep public types small and parsing deterministic. Prefer stdlib over dependencies. Avoid breaking the public API without review.

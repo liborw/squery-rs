@@ -13,7 +13,7 @@ A text query can mix free text and structured qualifiers, and users may submit i
 
 ## Non-goals
 - Domain schemas or field validation
-- Typed value/date extraction
+- Automatic typed value/date extraction in the query parser
 - Query evaluation, SQL, platform adapters, or completion
 
 ## Requirements
@@ -34,6 +34,28 @@ A text query can mix free text and structured qualifiers, and users may submit i
 - **A-002** (`Prototype assumption`): Incomplete expressions are omitted and diagnosed with Warning severity, regardless of input position. Strict conversion rejects any diagnostic.
 - **A-003** (`Prototype assumption`): Unrecognized field shapes are free text; ambiguous syntax is not a domain error.
 - **A-004** (`Prototype assumption`): One backslash escapes the following character and double quotes group whitespace; no preservation of quote marks in decoded values.
+
+## Optional date extractor
+
+Explicitly invoking `date::parse` parses Gregorian years (`0001`–`9999`), months,
+days, and symbolic `@today`/`@now` with signed integer day/week offsets.
+`date::extract(&Filter)` additionally applies `Operator` semantics, without field
+detection or changes to the query grammar. Absolute expressions retain precision.
+
+Each successful extraction returns one continuous timestamp range with optional
+unbounded endpoints and explicit inclusivity. Calendar periods use `[start, end)`;
+`Match`/`Eq` select that period, `Ge` selects `[start, +∞)`, `Gt` selects
+`[end, +∞)`, `Lt` selects `(-∞, start)`, and `Le` selects `(-∞, end)`.
+For exact instants, matching uses equal inclusive endpoints and comparisons use
+the usual strict/non-strict boundaries. `Ne` and all negated filters are errors.
+
+Calendar boundaries and relative instants remain symbolic. Consumers supply a
+reference instant and time-zone policy; no clock or implicit zone is used.
+`@today` offsets use calendar days (potentially different UTC offsets across DST),
+whereas `@now` offsets use exact 24-hour durations. Weeks normalize to seven days.
+There is no resolution engine. Invalid dates/syntax, unsupported combinations,
+and arithmetic/endpoint overflow return typed errors. Offsets use `i64` days;
+all required period endpoints must fit, even for one-sided comparisons.
 
 ## Open questions
 - **Q-001** (`Open question`): Whether to add partial syntax nodes for editor completion.

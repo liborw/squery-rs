@@ -8,6 +8,8 @@
 //! assert!(result.into_strict().is_err());
 //! ```
 
+pub mod date;
+
 mod parser;
 mod types;
 
