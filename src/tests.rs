@@ -14,6 +14,23 @@ fn mixed_and_ordered() {
     assert_eq!(filters[3].operator, Operator::Ge);
 }
 #[test]
+fn text_string_joins_decoded_text_and_skips_filters() {
+    for (input, expected) in [
+        ("", ""),
+        ("status:open", ""),
+        ("hello", "hello"),
+        ("fix status:open more", "fix more"),
+        (
+            r#"žlutý "two words" escaped\ space"#,
+            "žlutý two words escaped space",
+        ),
+        (r#""" hello """#, " hello "),
+    ] {
+        assert_eq!(parse(input).query.text_string(), expected);
+    }
+}
+
+#[test]
 fn recovery_and_strict() {
     let result = parse("status:open comments:> author:alice");
     assert_eq!(result.query.filters().count(), 2);

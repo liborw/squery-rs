@@ -16,6 +16,15 @@ impl Query {
             _ => None,
         })
     }
+    /// Join decoded free-text values in input order with a single space between terms.
+    /// Returns an empty string when there are no text terms; filters are skipped.
+    pub fn text_string(&self) -> String {
+        self.text()
+            .map(|text| text.value.as_str())
+            .collect::<Vec<_>>()
+            .join(" ")
+    }
+
     /// Iterate over free-text terms in input order, skipping filters.
     pub fn text(&self) -> impl Iterator<Item = &Text> {
         self.terms.iter().filter_map(|term| match term {
