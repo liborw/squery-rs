@@ -27,13 +27,25 @@ A text query can mix free text and structured qualifiers, and users may submit i
 - **NFR-001** (`Conversation requirement`): Rust and platform neutral, no web/database requirement.
 
 ## Interfaces and data
-`parse(&str) -> ParseResult`, `Query { terms: Vec<Term> }`, `Term::{Text, Filter}`, `Filter { field, operator, value, negated, span }`, diagnostics with source ranges. Ranges are UTF-8 byte offsets.
+`parse(&str) -> ParseResult`, `Query { terms: Vec<Term> }`, `Term::{Text, Filter, Logical}`, `Filter { field, operator, value, negated, span }`, diagnostics with source ranges. Ranges are UTF-8 byte offsets.
 
 ## Prototype assumptions
 - **A-001** (`Prototype assumption`): Only ASCII letters may start a field; subsequent characters can be ASCII letters/digits, `_`, `-`. Can be changed later.
 - **A-002** (`Prototype assumption`): Incomplete expressions are omitted and diagnosed with Warning severity, regardless of input position. Strict conversion rejects any diagnostic.
 - **A-003** (`Prototype assumption`): Unrecognized field shapes are free text; ambiguous syntax is not a domain error.
 - **A-004** (`Prototype assumption`): One backslash escapes the following character and double quotes group whitespace; no preservation of quote marks in decoded values.
+
+## Logical words between filters
+
+A single standalone, unquoted and unescaped ASCII case-insensitive `and` or `or`
+directly between two valid filters is a `Term::Logical`. It contains a
+`LogicalOperator::{And, Or}` and the original UTF-8 byte span. Only whitespace is
+allowed between that word and either neighboring filter. Other words, multiple
+logical words, and malformed terms (even if omitted during recovery) break
+adjacency. Leading/trailing occurrences and occurrences in filter values remain
+ordinary text or filter values. Ordered chains are preserved without precedence,
+grouping, or evaluation. Query text/filter convenience methods skip logical terms.
+Adding this variant requires consumers' exhaustive `Term` matches to be updated.
 
 ## Optional date extractor
 

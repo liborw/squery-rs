@@ -18,11 +18,48 @@ assert_eq!(result.diagnostics.len(), 1); // author: incomplete
 // For all-or-nothing consumers: result.into_strict()
 ```
 
+## Interactive search example
+
+Run in an interactive terminal:
+
+```sh
+cargo run --example ratatui
+```
+
+The header contains an always-focused search bar; the body displays parsed terms,
+operators, values, negation flags, source spans, and diagnostics as you type.
+Use Backspace to delete, Ctrl+U to clear, Up/Down to scroll results, and Esc or
+Ctrl+C to quit. Editing is append-only, and Backspace removes one Unicode scalar
+(not an entire grapheme cluster). The terminal is restored on exit and errors.
+Ratatui and Crossterm are development-only dependencies; the library itself
+remains dependency-free.
+
 ## Prototype scope
 
 Supported: free text, double-quoted terms and values, backslash escaping, `field:value`, `field:=value`, `field:!=value`, `field:>value`, `field:>=value`, `field:<value`, `field:<=value`, `-field:value`; UTF-8 byte ranges, ordered terms and recoverable diagnostics.
 
 Not supported: field validation, automatic type/date interpretation, completion, execution, boolean groups, custom grammar, server integration.
+
+## AND / OR between filters
+
+A single standalone `and` or `or` (case-insensitive) directly between valid filters
+becomes `Term::Logical(Logical { operator: LogicalOperator::And | LogicalOperator::Or,
+span })`. Only whitespace may surround the word in the gap. Quotes, escapes,
+additional text, or omitted malformed filters prevent recognition.
+
+```rust
+let parsed = squery::parse("status:open AND is:draft");
+assert!(matches!(parsed.query.terms[1], squery::Term::Logical(_)));
+assert_eq!(parsed.query.text_string(), "");
+
+let parsed = squery::parse("status:open and some text is:draft");
+assert_eq!(parsed.query.text_string(), "and some text");
+```
+
+Leading/trailing words, such as `and status:open` or `status:open or`, remain text.
+Chains preserve input order; the parser does not apply precedence, grouping, or
+boolean evaluation. `filters()`, `text()`, and `text_string()` skip logical terms.
+**API note:** exhaustive matches on `Term` must now handle `Term::Logical`.
 
 ## Optional date extraction
 
@@ -60,13 +97,14 @@ representable period end (so extracting `9999` fails, although parsing it succee
 
 ## Architecture
 
-`parse(&str) -> ParseResult` returns `Query { terms: Vec<Term> }` plus `Vec<Diagnostic>`. `Term` is `Text` or `Filter`. `ParseResult::into_strict()` rejects queries with diagnostics. See `docs/specification.md` and `docs/adrs/`.
+`parse(&str) -> ParseResult` returns `Query { terms: Vec<Term> }` plus `Vec<Diagnostic>`. `Term` is `Text`, `Filter`, or `Logical`. `ParseResult::into_strict()` rejects queries with diagnostics. See `docs/specification.md` and `docs/adrs/`.
 
 ## Verification
 
 - `cargo fmt --check`
 - `cargo clippy --all-targets -- -D warnings`
 - `cargo test` (including Rustdoc examples)
+- `cargo test --all-targets` (including interactive example input/render tests)
 - `cargo doc --no-deps`
 - `cargo run --example basic`
 

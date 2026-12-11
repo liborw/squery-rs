@@ -6,3 +6,7 @@ description = "Syntax-only parser for search queries"
 license = "MIT OR Apache-2.0"
 
 [dependencies]
+
+[dev-dependencies]
+crossterm = "0.29"
+ratatui = { version = "0.30", default-features = false, features = ["crossterm"] }

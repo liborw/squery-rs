@@ -1,11 +1,14 @@
 //! Token decoding, syntax recognition, and recovery.
 
 use crate::{
-    Diagnostic, DiagnosticKind, Filter, Operator, ParseResult, Query, Severity, Term, Text,
+    Diagnostic, DiagnosticKind, Filter, Logical, LogicalOperator, Operator, ParseResult, Query,
+    Severity, Term, Text,
 };
 
 /// Parse all recoverable terms; return diagnostics without discarding other terms.
 /// An incomplete term is omitted, never converted to free text.
+/// Standalone, unquoted/unescaped AND/OR words (case-insensitive) directly between
+/// valid filters become logical terms; all other occurrences remain text.
 /// Spans are UTF-8 byte ranges into the original input.
 pub fn parse(input: &str) -> ParseResult {
     let mut result = ParseResult {
@@ -100,6 +103,36 @@ pub fn parse(input: &str) -> ParseResult {
             value: decoded,
             span: start..end,
         }));
+    }
+    let terms = &mut result.query.terms;
+    for index in 1..terms.len().saturating_sub(1) {
+        let (Term::Filter(left), Term::Text(text), Term::Filter(right)) =
+            (&terms[index - 1], &terms[index], &terms[index + 1])
+        else {
+            continue;
+        };
+        // Check source gaps so omitted malformed tokens cannot create false adjacency.
+        if !input[left.span.end..text.span.start]
+            .chars()
+            .all(char::is_whitespace)
+            || !input[text.span.end..right.span.start]
+                .chars()
+                .all(char::is_whitespace)
+        {
+            continue;
+        }
+        let word = &input[text.span.clone()];
+        let operator = if word.eq_ignore_ascii_case("and") {
+            LogicalOperator::And
+        } else if word.eq_ignore_ascii_case("or") {
+            LogicalOperator::Or
+        } else {
+            continue;
+        };
+        terms[index] = Term::Logical(Logical {
+            operator,
+            span: text.span.clone(),
+        });
     }
     result
 }

@@ -15,7 +15,8 @@ mod types;
 
 pub use parser::parse;
 pub use types::{
-    Diagnostic, DiagnosticKind, Filter, Operator, ParseResult, Query, Severity, Term, Text,
+    Diagnostic, DiagnosticKind, Filter, Logical, LogicalOperator, Operator, ParseResult, Query,
+    Severity, Term, Text,
 };
 
 #[cfg(test)]

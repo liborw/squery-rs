@@ -18,11 +18,13 @@ Proposed ADRs and prototype assumptions are not user-approved requirements.
 - `src/tests.rs`: query parser unit tests
 - `src/date.rs`, `src/date/tests.rs`: explicitly invoked symbolic date extraction and tests
 - `examples/basic.rs`: smoke example
+- `examples/ratatui.rs`: interactive search and live parser inspection (dev-only UI dependencies)
 - `docs/specification.md`: requirements and assumptions
 - `docs/adrs`: architectural decisions
 
 ## Commands
 - `cargo test`
+- `cargo test --all-targets` (includes interactive example tests)
 - `cargo run --example basic`
 - `cargo fmt -- --check`
 
@@ -30,7 +32,7 @@ Proposed ADRs and prototype assumptions are not user-approved requirements.
 No schemas, domain validation, query execution, transport, async runtimes, or completion implementation. The query parser must remain date-unaware; only the explicitly invoked `date` module validates date syntax and extracts symbolic ranges. Do not resolve dates against a clock or implicit time zone. Preserve input order and byte spans. Recover valid terms even when neighboring input is malformed.
 
 ## Implementation conventions
-Keep public types small and parsing deterministic. Prefer stdlib over dependencies. Avoid breaking the public API without review.
+Keep public types small and parsing deterministic. Prefer stdlib over dependencies. Keep UI dependencies under dev-dependencies; the library remains dependency-free. Avoid breaking the public API without review.
 Document public types, variants, fields, and functions with Rustdoc, including byte-span semantics and recovery behavior where relevant. Keep module documentation current; use internal comments to explain non-obvious decisions rather than restating code.
 
 ## Verification expectations

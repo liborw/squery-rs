@@ -9,7 +9,7 @@ pub struct Query {
     pub terms: Vec<Term>,
 }
 impl Query {
-    /// Iterate over filters in input order, skipping free text.
+    /// Iterate over filters in input order, skipping text and logical operators.
     pub fn filters(&self) -> impl Iterator<Item = &Filter> {
         self.terms.iter().filter_map(|term| match term {
             Term::Filter(f) => Some(f),
@@ -17,7 +17,7 @@ impl Query {
         })
     }
     /// Join decoded free-text values in input order with a single space between terms.
-    /// Returns an empty string when there are no text terms; filters are skipped.
+    /// Returns an empty string when there are no text terms; non-text terms are skipped.
     pub fn text_string(&self) -> String {
         self.text()
             .map(|text| text.value.as_str())
@@ -25,7 +25,7 @@ impl Query {
             .join(" ")
     }
 
-    /// Iterate over free-text terms in input order, skipping filters.
+    /// Iterate over free-text terms in input order, skipping filters and logical operators.
     pub fn text(&self) -> impl Iterator<Item = &Text> {
         self.terms.iter().filter_map(|term| match term {
             Term::Text(t) => Some(t),
@@ -34,13 +34,33 @@ impl Query {
     }
 }
 
-/// A free-text term or structured filter.
+/// A free-text term, structured filter, or logical operator between filters.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Term {
     /// Decoded free text.
     Text(Text),
     /// A field, operator, and uninterpreted value.
     Filter(Filter),
+    /// A standalone AND/OR directly between two filters; no precedence is applied.
+    Logical(Logical),
+}
+
+/// A logical operator in the ordered term stream.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Logical {
+    /// Case-insensitively recognized operator.
+    pub operator: LogicalOperator,
+    /// UTF-8 byte range of the original operator word.
+    pub span: Range<usize>,
+}
+
+/// Logical syntax recognized only between directly neighboring filters.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum LogicalOperator {
+    /// Both neighboring filters, written `and` in any ASCII case.
+    And,
+    /// Either neighboring filter, written `or` in any ASCII case.
+    Or,
 }
 
 /// Free text with quotes removed and backslash escapes decoded.
